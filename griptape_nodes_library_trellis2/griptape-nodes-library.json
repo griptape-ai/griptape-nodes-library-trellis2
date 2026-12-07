@@ -90,6 +90,15 @@
                 "description": "Generates a textured 3D mesh (with PBR materials) from a single input image using the TRELLIS.2 image-to-3D pipeline.",
                 "display_name": "TRELLIS.2 Image to 3D"
             }
+        },
+        {
+            "class_name": "Trellis2TexturingNode",
+            "file_path": "trellis2_texturing_node.py",
+            "metadata": {
+                "category": "3d_generation",
+                "description": "Generates PBR textures (base color, roughness, metallic, alpha) for an existing 3D mesh, conditioned on a reference image, using the TRELLIS.2 texturing pipeline.",
+                "display_name": "TRELLIS.2 PBR Texturing"
+            }
         }
     ]
 }
