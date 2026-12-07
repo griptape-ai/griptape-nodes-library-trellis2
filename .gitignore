@@ -216,3 +216,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+.scratch/
+
+# Sentinel the advanced library writes to track which submodule commit is installed
+.installed_commit
+

@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-LIBRARY_JSON := griptape-nodes-library.json
+LIBRARY_JSON := griptape_nodes_library_trellis2/griptape-nodes-library.json
 PYPROJECT := pyproject.toml
 
 # Dev tooling lives in .venv-dev, away from the .venv the engine builds beside the library JSON.

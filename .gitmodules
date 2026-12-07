@@ -1,0 +1,4 @@
+[submodule "griptape_nodes_library_trellis2/trellis2"]
+	path = griptape_nodes_library_trellis2/trellis2
+	url = https://github.com/microsoft/TRELLIS.2
+	branch = main

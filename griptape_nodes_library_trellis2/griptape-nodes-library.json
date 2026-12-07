@@ -1,0 +1,86 @@
+{
+    "name": "Griptape Nodes TRELLIS.2 Library",
+    "library_schema_version": "0.14.0",
+    "advanced_library_path": "trellis2_library_advanced.py",
+    "metadata": {
+        "author": "Griptape, Inc.",
+        "description": "TRELLIS.2 is a 4B-parameter image-to-3D generative model from Microsoft Research. It generates high-resolution, fully textured 3D assets with full PBR materials (base color, roughness, metallic, alpha) from a single input image, using a field-free sparse voxel representation called O-Voxel. It also ships a separate texturing pipeline that generates PBR textures for an existing mesh given a reference image.",
+        "library_version": "0.1.0",
+        "engine_version": "0.115.0",
+        "tags": [
+            "Griptape",
+            "AI",
+            "3D",
+            "Image to 3D",
+            "Mesh Generation",
+            "PBR Texturing",
+            "Generation"
+        ],
+        "declarations": [
+            {
+                "type": "worker_mode_compatibility",
+                "compatibility": "COMPATIBLE"
+            }
+        ],
+        "dependencies": {
+            "pip_dependencies": [
+                "pillow>=11.3.0",
+                "huggingface-hub>=1.9.0"
+            ],
+            "pip_dependencies_exec": [
+                "torch==2.6.0",
+                "torchvision==0.21.0",
+                "numpy",
+                "imageio",
+                "imageio-ffmpeg",
+                "tqdm",
+                "easydict",
+                "opencv-python-headless",
+                "ninja",
+                "trimesh",
+                "transformers",
+                "pandas",
+                "zstandard",
+                "pillow-simd",
+                "plyfile",
+                "moderngl",
+                "scipy",
+                "triton",
+                "filelock",
+                "einops",
+                "packaging",
+                "psutil",
+                "wheel"
+            ],
+            "pip_install_flags": [
+                "--preview",
+                "--torch-backend=auto"
+            ]
+        },
+        "resources": {
+            "required": {
+                "compute": [
+                    [
+                        "cuda"
+                    ],
+                    "has_any"
+                ]
+            }
+        },
+        "submodule_info": {
+            "url": "https://github.com/microsoft/TRELLIS.2",
+            "commit": "75fbf0183001ed9876c8dbb35de6b68552ee08bd"
+        }
+    },
+    "categories": [
+        {
+            "3d_generation": {
+                "color": "border-green-500",
+                "title": "3D Generation",
+                "description": "Generate and texture 3D assets from images",
+                "icon": "Box"
+            }
+        }
+    ],
+    "nodes": []
+}
