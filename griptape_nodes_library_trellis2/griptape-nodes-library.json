@@ -50,22 +50,6 @@
                 "--torch-backend=auto"
             ]
         },
-        "resources": {
-            "required": {
-                "platform": [
-                    [
-                        "linux"
-                    ],
-                    "has_any"
-                ],
-                "compute": [
-                    [
-                        "cuda"
-                    ],
-                    "has_any"
-                ]
-            }
-        },
         "submodule_info": {
             "url": "https://github.com/microsoft/TRELLIS.2",
             "commit": "75fbf0183001ed9876c8dbb35de6b68552ee08bd"
