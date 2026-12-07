@@ -186,7 +186,6 @@ class Trellis2LibraryAdvanced(AdvancedNodeLibrary):
         env = os.environ.copy()
         env["CUDA_HOME"] = cuda_home
         env["FORCE_CUDA"] = "1"
-        env["TORCH_CUDA_ARCH_LIST"] = "8.6"
         logger.info(f"Using CUDA_HOME={cuda_home}")
 
         def _pip(args: list[str]) -> None:
@@ -205,25 +204,33 @@ class Trellis2LibraryAdvanced(AdvancedNodeLibrary):
         _pip(["--no-build-isolation", "--no-deps", "flash-attn==2.7.3"])
 
         # nvdiffrast, nvdiffrec, CuMesh, and FlexGEMM aren't vendored in the trellis2 submodule,
-        # so they're cloned the same way setup.sh does: a plain clone at a pinned ref for the
-        # first two, a recursive clone (they carry their own submodules) for the last two.
+        # so they're cloned the same way setup.sh does, each pinned to an immutable ref so the
+        # commit sentinel means a reproducible install. CuMesh and FlexGEMM carry their own
+        # submodules and need `submodule update` after checkout.
         extensions = [
             ("nvdiffrast", "https://github.com/NVlabs/nvdiffrast.git", "v0.4.0", False),
-            ("nvdiffrec", "https://github.com/JeffreyXiang/nvdiffrec.git", "renderutils", False),
-            ("CuMesh", "https://github.com/JeffreyXiang/CuMesh.git", None, True),
-            ("FlexGEMM", "https://github.com/JeffreyXiang/FlexGEMM.git", None, True),
+            (
+                "nvdiffrec",
+                "https://github.com/JeffreyXiang/nvdiffrec.git",
+                "b296927cc7fd01c2ac1087c8065c4d7248f72da4",
+                False,
+            ),
+            ("CuMesh", "https://github.com/JeffreyXiang/CuMesh.git", "12289e1062f0603f2f0d0771b02e1395d247f26f", True),
+            (
+                "FlexGEMM",
+                "https://github.com/JeffreyXiang/FlexGEMM.git",
+                "6dd94a859c26ee8246888502eada3dd8ad85532e",
+                True,
+            ),
         ]
         with tempfile.TemporaryDirectory() as tmp:
-            for name, url, branch, recursive in extensions:
+            for name, url, ref, recursive in extensions:
                 clone_dir = Path(tmp) / name
-                clone_cmd = ["git", "clone"]
-                if branch:
-                    clone_cmd += ["-b", branch]
-                if recursive:
-                    clone_cmd.append("--recursive")
-                clone_cmd += [url, str(clone_dir)]
                 logger.info(f"Cloning {name}...")
-                subprocess.check_call(clone_cmd)
+                subprocess.check_call(["git", "clone", url, str(clone_dir)])
+                subprocess.check_call(["git", "-C", str(clone_dir), "checkout", ref])
+                if recursive:
+                    subprocess.check_call(["git", "-C", str(clone_dir), "submodule", "update", "--init", "--recursive"])
                 logger.info(f"Building {name} from source...")
                 _pip(["--no-build-isolation", "--no-deps", str(clone_dir)])
 
