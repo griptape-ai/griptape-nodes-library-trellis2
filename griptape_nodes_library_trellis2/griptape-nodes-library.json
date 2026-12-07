@@ -18,8 +18,7 @@
         ],
         "dependencies": {
             "pip_dependencies": [
-                "pillow>=11.3.0",
-                "huggingface-hub>=1.9.0"
+                "pillow>=11.3.0"
             ],
             "pip_dependencies_exec": [
                 "torch==2.6.0",

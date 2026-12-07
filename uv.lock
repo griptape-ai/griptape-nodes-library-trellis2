@@ -456,7 +456,6 @@ name = "griptape-nodes-library-trellis2"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "huggingface-hub" },
     { name = "pillow" },
 ]
 
@@ -470,10 +469,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "huggingface-hub", specifier = ">=1.9.0" },
-    { name = "pillow", specifier = ">=11.3.0" },
-]
+requires-dist = [{ name = "pillow", specifier = ">=11.3.0" }]
 
 [package.metadata.requires-dev]
 dev = [
