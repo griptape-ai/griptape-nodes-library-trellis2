@@ -2,7 +2,7 @@
 name = "griptape-nodes-library-trellis2"
 version = "0.1.0"
 description = "Griptape Nodes TRELLIS.2 Library"
-authors = [{ name = "Griptape, Inc.", email = "hello@griptape.ai" }]
+authors = [{ name = "Griptape, Inc." }]
 readme = "README.md"
 requires-python = "~=3.12.0"
 dependencies = ["pillow>=11.3.0", "huggingface-hub>=1.9.0"]
@@ -63,5 +63,3 @@ exclude = [
 ]
 pythonVersion = "3.12"
 reportIncompatibleMethodOverride = false
-reportMissingImports = false
-reportMissingModuleSource = false
