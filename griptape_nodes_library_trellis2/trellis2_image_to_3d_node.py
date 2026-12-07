@@ -25,13 +25,16 @@ PIPELINE_TYPE_CHOICES = ["512", "1024", "1024_cascade", "1536_cascade"]
 NVDIFFRAST_MAX_VERTICES = 16777216
 
 
+def _release_pipeline(pipeline: Any) -> None:
+    """Move the pipeline's models off the GPU and free its VRAM when the cache drops it."""
+    import torch  # pyright: ignore[reportMissingImports]
+
+    pipeline.cpu()
+    torch.cuda.empty_cache()
+
+
 class Trellis2ImageTo3DNode(SuccessFailureNode):
     """Generates a textured 3D mesh with PBR materials from a single input image, using TRELLIS.2."""
-
-    # Class-level cache so the pipeline survives across executes in the same worker process,
-    # even though the worker builds a fresh node instance for every run.
-    _pipeline = None
-    _pipeline_model_id = None
 
     def __init__(self, name: str, metadata: dict[Any, Any] | None = None) -> None:
         super().__init__(name, metadata=metadata)
@@ -198,6 +201,17 @@ class Trellis2ImageTo3DNode(SuccessFailureNode):
             self._seed_param.preprocess()
             seed = self._seed_param.get_seed()
 
+            # The engine answers this without importing a framework. TRELLIS.2 has no CPU or MPS
+            # code path (its postprocessing calls `.cuda()` directly), so cuda is the only device
+            # that can work; check before paying for any deferred import below.
+            device = self.execution_device
+            if device != "cuda":
+                msg = (
+                    "TRELLIS.2 requires an NVIDIA GPU with CUDA, and none is available on this "
+                    "worker. Run this node on a machine with a CUDA-capable GPU."
+                )
+                raise NodeError(msg)
+
             image = self._artifact_to_pil(image_artifact)
 
             import cv2  # pyright: ignore[reportMissingImports]
@@ -208,18 +222,11 @@ class Trellis2ImageTo3DNode(SuccessFailureNode):
             from trellis2.renderers import EnvMap  # pyright: ignore[reportMissingImports]
             from trellis2.utils import render_utils  # pyright: ignore[reportMissingImports]
 
-            if not torch.cuda.is_available():
-                msg = (
-                    "TRELLIS.2 requires an NVIDIA GPU with CUDA, and none is available on this "
-                    "worker. Run this node on a machine with a CUDA-capable GPU."
-                )
-                raise NodeError(msg)
-
-            pipeline = self._load_pipeline(model_repo_id, Trellis2ImageTo3DPipeline)
+            pipeline = self._load_pipeline(model_repo_id, device, Trellis2ImageTo3DPipeline)
 
             hdri_path = self._get_submodule_root() / "assets" / "hdri" / "forest.exr"
             hdri = cv2.imread(str(hdri_path), cv2.IMREAD_UNCHANGED)
-            envmap = EnvMap(torch.tensor(cv2.cvtColor(hdri, cv2.COLOR_BGR2RGB), dtype=torch.float32, device="cuda"))
+            envmap = EnvMap(torch.tensor(cv2.cvtColor(hdri, cv2.COLOR_BGR2RGB), dtype=torch.float32, device=device))
 
             meshes = pipeline.run(
                 image,
@@ -281,14 +288,22 @@ class Trellis2ImageTo3DNode(SuccessFailureNode):
         assert __file__ is not None
         return Path(__file__).parent / "trellis2"
 
-    def _load_pipeline(self, model_repo_id: str, pipeline_cls: type) -> Any:
-        if Trellis2ImageTo3DNode._pipeline is not None and Trellis2ImageTo3DNode._pipeline_model_id == model_repo_id:
-            return Trellis2ImageTo3DNode._pipeline
+    def _load_pipeline(self, model_repo_id: str, device: str, pipeline_cls: type) -> Any:
+        """Load the pipeline, or reuse the one this worker already holds for this model.
+
+        Cached in the process-local object store, not on `self`: the worker builds a fresh node
+        for every execute, so an instance attribute would reload the multi-gigabyte pipeline on
+        every run. The store survives across executes because it lives on the worker, not the node.
+        """
+        cache_key_suffix = f"image_to_3d_pipeline/{model_repo_id}"
+        cache_key = self.local_objects.key_for(cache_key_suffix)
+        pipeline = self.local_objects.get(cache_key)
+        if pipeline is not None:
+            return pipeline
 
         logger.info("Loading TRELLIS.2 image-to-3D pipeline from %s...", model_repo_id)
         pipeline = pipeline_cls.from_pretrained(model_repo_id)
-        pipeline.cuda()
-        Trellis2ImageTo3DNode._pipeline = pipeline
-        Trellis2ImageTo3DNode._pipeline_model_id = model_repo_id
+        pipeline.to(device)
+        self.local_objects.put(pipeline, key=cache_key_suffix, on_drop=_release_pipeline)
         logger.info("Pipeline loaded successfully")
         return pipeline

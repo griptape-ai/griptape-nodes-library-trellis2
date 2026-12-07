@@ -21,13 +21,16 @@ MODEL_REPO_IDS = ["microsoft/TRELLIS.2-4B"]
 RESOLUTION_CHOICES = ["512", "1024"]
 
 
+def _release_pipeline(pipeline: Any) -> None:
+    """Move the pipeline's models off the GPU and free its VRAM when the cache drops it."""
+    import torch  # pyright: ignore[reportMissingImports]
+
+    pipeline.cpu()
+    torch.cuda.empty_cache()
+
+
 class Trellis2TexturingNode(SuccessFailureNode):
     """Generates PBR textures for an existing 3D mesh, conditioned on a reference image, using TRELLIS.2."""
-
-    # Class-level cache so the pipeline survives across executes in the same worker process,
-    # even though the worker builds a fresh node instance for every run.
-    _pipeline = None
-    _pipeline_model_id = None
 
     def __init__(self, name: str, metadata: dict[Any, Any] | None = None) -> None:
         super().__init__(name, metadata=metadata)
@@ -157,21 +160,24 @@ class Trellis2TexturingNode(SuccessFailureNode):
             self._seed_param.preprocess()
             seed = self._seed_param.get_seed()
 
-            image = self._artifact_to_pil(image_artifact)
-
-            import torch  # pyright: ignore[reportMissingImports]
-            import trimesh  # pyright: ignore[reportMissingImports]
-            from trellis2.pipelines import Trellis2TexturingPipeline  # pyright: ignore[reportMissingImports]
-
-            if not torch.cuda.is_available():
+            # The engine answers this without importing a framework. TRELLIS.2 has no CPU or MPS
+            # code path (its postprocessing calls `.cuda()` directly), so cuda is the only device
+            # that can work; check before paying for any deferred import below.
+            device = self.execution_device
+            if device != "cuda":
                 msg = (
                     "TRELLIS.2 requires an NVIDIA GPU with CUDA, and none is available on this "
                     "worker. Run this node on a machine with a CUDA-capable GPU."
                 )
                 raise NodeError(msg)
 
+            image = self._artifact_to_pil(image_artifact)
+
+            import trimesh  # pyright: ignore[reportMissingImports]
+            from trellis2.pipelines import Trellis2TexturingPipeline  # pyright: ignore[reportMissingImports]
+
             mesh = self._artifact_to_trimesh(mesh_artifact, trimesh)
-            pipeline = self._load_pipeline(model_repo_id, Trellis2TexturingPipeline)
+            pipeline = self._load_pipeline(model_repo_id, device, Trellis2TexturingPipeline)
 
             out_mesh = pipeline.run(
                 mesh,
@@ -213,14 +219,22 @@ class Trellis2TexturingNode(SuccessFailureNode):
             tmp_path.write_bytes(mesh_bytes)
             return trimesh_module.load(tmp_path)
 
-    def _load_pipeline(self, model_repo_id: str, pipeline_cls: type) -> Any:
-        if Trellis2TexturingNode._pipeline is not None and Trellis2TexturingNode._pipeline_model_id == model_repo_id:
-            return Trellis2TexturingNode._pipeline
+    def _load_pipeline(self, model_repo_id: str, device: str, pipeline_cls: type) -> Any:
+        """Load the pipeline, or reuse the one this worker already holds for this model.
+
+        Cached in the process-local object store, not on `self`: the worker builds a fresh node
+        for every execute, so an instance attribute would reload the multi-gigabyte pipeline on
+        every run. The store survives across executes because it lives on the worker, not the node.
+        """
+        cache_key_suffix = f"texturing_pipeline/{model_repo_id}"
+        cache_key = self.local_objects.key_for(cache_key_suffix)
+        pipeline = self.local_objects.get(cache_key)
+        if pipeline is not None:
+            return pipeline
 
         logger.info("Loading TRELLIS.2 texturing pipeline from %s...", model_repo_id)
         pipeline = pipeline_cls.from_pretrained(model_repo_id, config_file="texturing_pipeline.json")
-        pipeline.cuda()
-        Trellis2TexturingNode._pipeline = pipeline
-        Trellis2TexturingNode._pipeline_model_id = model_repo_id
+        pipeline.to(device)
+        self.local_objects.put(pipeline, key=cache_key_suffix, on_drop=_release_pipeline)
         logger.info("Pipeline loaded successfully")
         return pipeline
