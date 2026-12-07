@@ -80,8 +80,8 @@ Models are downloaded automatically on first use and cached for subsequent runs.
 
 - [Griptape Nodes](https://github.com/griptape-ai/griptape-nodes) installed and running
 - A CUDA-capable NVIDIA GPU with at least 24GB VRAM, running Linux
-- A system CUDA Toolkit (12.4 recommended) with `nvcc` on `PATH`, or `CUDA_HOME` set to one, so the
-  worker can build TRELLIS.2's CUDA extensions (`o-voxel`, `flash-attn`, `nvdiffrast`, `nvdiffrec`,
+- A system CUDA 12 Toolkit (12.4 recommended) at `CUDA_HOME`, `/usr/local/cuda-12.*`, or
+  `/usr/local/cuda`, so the worker can build TRELLIS.2's CUDA extensions (`o-voxel`, `flash-attn`, `nvdiffrast`, `nvdiffrec`,
   CuMesh, FlexGEMM) on first use
 
 ### Install the Library
@@ -138,8 +138,8 @@ Models are downloaded automatically on first use and cached for subsequent runs.
 
 - TRELLIS.2 has no CPU or MPS fallback; both nodes require a CUDA-capable NVIDIA GPU
 - Verify your GPU drivers and a matching CUDA Toolkit (12.4 recommended) are installed
-- Make sure `nvcc` is on `PATH`, or `CUDA_HOME` points to a toolkit containing it, so the worker can
-  build TRELLIS.2's CUDA extensions on first use
+- The worker looks for `bin/nvcc` under `CUDA_HOME`, then `/usr/local/cuda-12.*`, then
+  `/usr/local/cuda`; set `CUDA_HOME` if your toolkit is installed elsewhere
 
 ### Out of Memory Errors
 
