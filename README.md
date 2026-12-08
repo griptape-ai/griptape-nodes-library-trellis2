@@ -20,6 +20,8 @@ a reference image.
 
 - **GPU**: CUDA (NVIDIA) required, Linux only. TRELLIS.2 has no CPU or MPS code path; Microsoft's
   README specifies an NVIDIA GPU with at least 24GB VRAM, verified on A100/H100.
+  Blackwell GPUs (RTX 50-series and Blackwell workstation and datacenter cards) are not supported:
+  the pinned torch 2.6.0 has no kernels for them.
 - **Griptape Nodes Engine**: Version 0.115.0 or later
 
 ## Nodes
