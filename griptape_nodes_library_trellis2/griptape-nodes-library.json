@@ -1,0 +1,89 @@
+{
+    "name": "Griptape Nodes TRELLIS.2 Library",
+    "library_schema_version": "0.14.0",
+    "advanced_library_path": "trellis2_library_advanced.py",
+    "metadata": {
+        "author": "Griptape, Inc.",
+        "description": "TRELLIS.2 is a 4B-parameter image-to-3D generative model from Microsoft Research. It generates high-resolution, fully textured 3D assets with full PBR materials (base color, roughness, metallic, alpha) from a single input image, using a field-free sparse voxel representation called O-Voxel. It also ships a separate texturing pipeline that generates PBR textures for an existing mesh given a reference image.",
+        "library_version": "0.1.0",
+        "engine_version": "0.115.0",
+        "tags": [
+            "Griptape",
+            "AI",
+            "3D",
+            "Image to 3D",
+            "Mesh Generation",
+            "PBR Texturing",
+            "Generation"
+        ],
+        "dependencies": {
+            "pip_dependencies": [
+                "pillow>=11.3.0"
+            ],
+            "pip_dependencies_exec": [
+                "torch==2.6.0",
+                "torchvision==0.21.0",
+                "numpy",
+                "imageio",
+                "imageio-ffmpeg",
+                "tqdm",
+                "easydict",
+                "opencv-python-headless<5",
+                "ninja",
+                "trimesh",
+                "transformers>=4.56,<5",
+                "pandas",
+                "zstandard",
+                "plyfile",
+                "moderngl",
+                "scipy",
+                "triton",
+                "filelock",
+                "einops",
+                "packaging",
+                "psutil",
+                "wheel",
+                "kornia",
+                "timm"
+            ],
+            "pip_install_flags": [
+                "--preview",
+                "--torch-backend=auto"
+            ]
+        },
+        "submodule_info": {
+            "url": "https://github.com/microsoft/TRELLIS.2",
+            "commit": "75fbf0183001ed9876c8dbb35de6b68552ee08bd"
+        }
+    },
+    "categories": [
+        {
+            "3d_generation": {
+                "color": "border-green-500",
+                "title": "3D Generation",
+                "description": "Generate and texture 3D assets from images",
+                "icon": "Box"
+            }
+        }
+    ],
+    "nodes": [
+        {
+            "class_name": "Trellis2ImageTo3DNode",
+            "file_path": "trellis2_image_to_3d_node.py",
+            "metadata": {
+                "category": "3d_generation",
+                "description": "Generates a textured 3D mesh (with PBR materials) from a single input image using the TRELLIS.2 image-to-3D pipeline.",
+                "display_name": "TRELLIS.2 Image to 3D"
+            }
+        },
+        {
+            "class_name": "Trellis2TexturingNode",
+            "file_path": "trellis2_texturing_node.py",
+            "metadata": {
+                "category": "3d_generation",
+                "description": "Generates PBR textures (base color, roughness, metallic, alpha) for an existing 3D mesh, conditioned on a reference image, using the TRELLIS.2 texturing pipeline.",
+                "display_name": "TRELLIS.2 PBR Texturing"
+            }
+        }
+    ]
+}
