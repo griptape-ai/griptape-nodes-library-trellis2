@@ -12,6 +12,11 @@ from griptape_nodes.retained_mode.griptape_nodes import GriptapeNodes
 
 logger = logging.getLogger("trellis2_library")
 
+# opencv-python-headless ships its OpenEXR codec disabled by default (CVE-2017-9129 mitigation);
+# the pipeline's bundled HDRI assets (assets/hdri/*.exr) are unreadable without this. Set as early
+# as possible, before any other module in the process has a chance to `import cv2` first.
+os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
+
 
 class Trellis2LibraryAdvanced(AdvancedNodeLibrary):
     def before_library_nodes_loaded(self, library_data: LibrarySchema, library: Library) -> None:
