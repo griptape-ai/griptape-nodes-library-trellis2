@@ -20,6 +20,8 @@ a reference image.
 
 - **GPU**: CUDA (NVIDIA) required, Linux only. TRELLIS.2 has no CPU or MPS code path; Microsoft's
   README specifies an NVIDIA GPU with at least 24GB VRAM, verified on A100/H100.
+  Blackwell GPUs (RTX 50-series and Blackwell workstation and datacenter cards) are not supported:
+  the pinned torch 2.6.0 has no kernels for them.
 - **Griptape Nodes Engine**: Version 0.115.0 or later
 
 ## Nodes
@@ -73,6 +75,17 @@ The following model is available from HuggingFace:
 | `microsoft/TRELLIS.2-4B` | The main 4B-parameter pretrained weights. Serves both the image-to-3D and texturing pipelines. |
 
 Models are downloaded automatically on first use and cached for subsequent runs.
+
+Both pipelines also load two models that `microsoft/TRELLIS.2-4B` names in its pipeline config.
+Both are **gated** on Hugging Face:
+
+| Model | Used for | Access |
+|-------|----------|--------|
+| `facebook/dinov3-vitl16-pretrain-lvd1689m` | Image features that condition generation | Request access on the model page; Meta approves requests manually |
+| `briaai/RMBG-2.0` | Background removal | Accept the terms on the model page; approved automatically |
+
+Request access to both while signed in to Hugging Face. Then create a token with *Read* access at
+https://huggingface.co/settings/tokens and add it as `HF_TOKEN` under Settings -> API Keys & Secrets.
 
 ## Installation
 
@@ -141,6 +154,12 @@ Models are downloaded automatically on first use and cached for subsequent runs.
 - The worker looks for `bin/nvcc` under `CUDA_HOME`, then `/usr/local/cuda-12.*`, then
   `/usr/local/cuda`; set `CUDA_HOME` if your toolkit is installed elsewhere
 
+### 401 or 403 Errors from Hugging Face
+
+- Your account hasn't been granted access to `facebook/dinov3-vitl16-pretrain-lvd1689m` or
+  `briaai/RMBG-2.0` yet, or `HF_TOKEN` isn't set. Check both model pages while signed in; see
+  [Available Models](#available-models)
+
 ### Out of Memory Errors
 
 - Lower `pipeline_type` to a smaller tier (e.g. `512` or `1024` instead of `1536_cascade`)
@@ -158,3 +177,8 @@ Models are downloaded automatically on first use and cached for subsequent runs.
 This library is provided under the Apache License 2.0. The bundled TRELLIS.2 submodule (repo and
 model weights) is MIT licensed. Its `nvdiffrast` and `nvdiffrec` runtime dependencies are governed
 by their own separate licenses (the NVIDIA Source Code License family), not MIT.
+
+The two models the pipelines load at runtime carry their own licenses. `briaai/RMBG-2.0` is
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), which does not permit commercial
+use. `facebook/dinov3-vitl16-pretrain-lvd1689m` is under the
+[DINOv3 License](https://ai.meta.com/resources/models-and-libraries/dinov3-license).
